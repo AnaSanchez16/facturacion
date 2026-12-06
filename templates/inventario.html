@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>Inventario</h1><div class="muted">Valor del inventario (al costo): <b>{{ valor|dinero }}</b></div></div>
+{% if rol=='admin' %}
+<div class="card"><h2>Registrar movimiento</h2>
+<form method="post" class="form">
+<div><label>Producto</label><select name="producto_id" required>{% for p in prods %}<option value="{{ p.id }}">{{ p.codigo }} — {{ p.nombre }} (stock {{ '%g'|format(p.stock) }})</option>{% endfor %}</select></div>
+<div><label>Tipo</label><select name="tipo"><option value="ENTRADA">Entrada (compra / recepción)</option><option value="SALIDA">Salida (merma / uso interno)</option><option value="AJUSTE">Ajuste (fijar stock exacto)</option></select></div>
+<div><label>Cantidad</label><input name="cantidad" type="number" step="any" required></div>
+<div><label>Referencia</label><input name="referencia" placeholder="Factura del suplidor, motivo…"></div>
+<div class="full"><button class="btn">Registrar</button></div>
+</form></div>
+{% endif %}
+<div class="card"><h2>Últimos movimientos</h2>
+<table><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th class="n">Cantidad</th><th>Referencia</th><th>Usuario</th></tr>
+{% for m in movs %}<tr><td>{{ m.fecha }}</td><td>{{ m.codigo }} — {{ m.producto }}</td><td><span class="tag">{{ m.tipo }}</span></td>
+<td class="n">{{ '%+g'|format(m.cantidad) }}</td><td>{{ m.referencia }}</td><td>{{ m.usuario or '' }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">Sin movimientos.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,17 @@
+# Datos reales y secretos: nunca subir
+*.db
+*.db-journal*
+secret_key.txt
+*.p12
+*.pfx
+respaldos/
+_respaldo*/
+
+# Copias y comprimidos
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/

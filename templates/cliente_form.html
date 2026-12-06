@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>{{ 'Editar' if c else 'Nuevo' }} cliente</h1><a class="btn sec" href="{{ url_for('clientes') }}">Volver</a></div>
+<div class="card"><form method="post" class="form">
+<div><label>Tipo de documento</label><select name="tipo_doc">{% for t in ['RNC','CEDULA','PASAPORTE','NINGUNO'] %}<option {{ 'selected' if c and c.tipo_doc==t }}>{{ t }}</option>{% endfor %}</select></div>
+<div><label>Número (sin guiones)</label><input name="documento" value="{{ c.documento if c }}"></div>
+<div class="full"><label>Nombre o razón social</label><input name="nombre" value="{{ c.nombre if c }}" required></div>
+<div class="full"><label>Dirección</label><input name="direccion" value="{{ c.direccion if c }}"></div>
+<div><label>Teléfono</label><input name="telefono" value="{{ c.telefono if c }}"></div>
+<div><label>Correo</label><input name="correo" type="email" value="{{ c.correo if c }}"></div>
+<div class="full"><button class="btn">Guardar</button></div>
+</form>
+<p class="muted">Para emitir Factura de Crédito Fiscal (E31) el cliente debe tener RNC.</p></div>
+{% endblock %}

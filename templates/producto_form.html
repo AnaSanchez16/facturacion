@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>{{ 'Editar' if p else 'Nuevo' }} producto</h1><a class="btn sec" href="{{ url_for('productos') }}">Volver</a></div>
+<div class="card"><form method="post" class="form">
+<div><label>Código / código de barras</label><input name="codigo" value="{{ p.codigo if p }}" required autofocus></div>
+<div class="full"><label>Nombre</label><input name="nombre" value="{{ p.nombre if p }}" required maxlength="80"></div>
+<div><label>Categoría</label><select name="categoria_id"><option value="">—</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if p and p.categoria_id==c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+<div><label>Tipo</label><select name="tipo"><option value="1">Bien</option><option value="2" {{ 'selected' if p and p.tipo==2 }}>Servicio</option></select></div>
+<div><label>Unidad</label><input name="unidad" value="{{ p.unidad if p else 'UND' }}"></div>
+<div><label>Costo (RD$)</label><input name="costo" type="number" step="0.01" value="{{ p.costo if p else 0 }}"></div>
+<div><label>Precio de venta SIN ITBIS (RD$)</label><input name="precio" type="number" step="0.01" value="{{ p.precio if p }}" required></div>
+<div><label>ITBIS</label><select name="tasa_itbis">{% for v,t in [(18,'18%'),(16,'16%'),(0,'0% (gravado tasa cero)'),(-1,'Exento')] %}<option value="{{ v }}" {{ 'selected' if (p and p.tasa_itbis==v) or (not p and v==18) }}>{{ t }}</option>{% endfor %}</select></div>
+{% if not p %}<div><label>Stock inicial</label><input name="stock" type="number" step="any" value="0"></div>{% endif %}
+<div><label>Stock mínimo (alerta)</label><input name="stock_minimo" type="number" step="any" value="{{ p.stock_minimo if p else 0 }}"></div>
+<div class="full row"><button class="btn">Guardar</button></div>
+</form>
+{% if p %}<form method="post" action="{{ url_for('producto_eliminar', pid=p.id) }}" onsubmit="return confirm('¿Desactivar este producto?')" style="margin-top:12px"><button class="btn danger sm">Desactivar producto</button></form>
+<p class="muted">Para cambiar el stock use la sección Inventario (queda registrado el movimiento).</p>{% endif %}
+</div>
+<div class="card"><h2>Nueva categoría</h2><form method="post" action="{{ url_for('categoria_nueva') }}" class="row"><div style="flex:1"><input name="nombre" required placeholder="Nombre de la categoría"></div><button class="btn sec">Agregar</button></form></div>
+{% endblock %}

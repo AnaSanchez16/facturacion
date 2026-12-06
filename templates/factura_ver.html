@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ f.encf }}{% endblock %}
+{% block content %}
+<div class="top noprint">
+  <h1>{{ TIPOS_ECF[f.tipo_ecf] }}</h1>
+  <div class="row">
+    <a class="btn sec" href="{{ url_for('factura_ver', fid=f.id) }}">Formato carta</a>
+    <a class="btn sec" href="{{ url_for('factura_ver', fid=f.id, ticket=1) }}">Formato ticket</a>
+    <button class="btn" onclick="print()">Imprimir</button>
+    <a class="btn sec" href="{{ url_for('factura_xml', fid=f.id) }}">Descargar XML</a>
+    <a class="btn sec" href="{{ url_for('pos') }}">Nueva venta</a>
+  </div>
+</div>
+
+<div class="card noprint">
+  <div class="row" style="justify-content:space-between">
+    <div>
+      Estado: <span class="tag {{ 'bad' if f.estado=='ANULADA' else 'ok' }}">{{ f.estado }}</span>
+      &nbsp; DGII: <span class="tag {{ 'ok' if f.estado_dgii.startswith('ACEPTADA') else ('bad' if f.estado_dgii=='RECHAZADA' else 'warn') }}">{{ f.estado_dgii }}</span>
+      &nbsp; Firma: <span class="tag {{ 'ok' if f.firmado else 'warn' }}">{{ 'Firmado' if f.firmado else 'Sin firmar (modo prueba)' }}</span>
+      {% if f.track_id %}<span class="muted">&nbsp; TrackId: {{ f.track_id }}</span>{% endif %}
+      {% if f.mensaje_dgii %}<div class="muted" style="margin-top:6px">{{ f.mensaje_dgii }}</div>{% endif %}
+      {% if nc %}<div style="margin-top:6px">Anulada por <a href="{{ url_for('factura_ver', fid=nc.id) }}">{{ nc.encf }}</a></div>{% endif %}
+    </div>
+    {% if rol=='admin' %}
+    <div class="row">
+      {% if f.estado_dgii in ('PENDIENTE','RECHAZADA') %}<form method="post" action="{{ url_for('factura_enviar', fid=f.id) }}"><button class="btn sm">Enviar a DGII</button></form>{% endif %}
+      {% if f.track_id %}<form method="post" action="{{ url_for('factura_estado', fid=f.id) }}"><button class="btn sm sec">Consultar estado</button></form>{% endif %}
+      {% if f.estado=='EMITIDA' and f.tipo_ecf in (31,32) %}
+      <form method="post" action="{{ url_for('factura_anular', fid=f.id) }}" onsubmit="this.motivo.value=prompt('Motivo de la anulación:','Devolución de mercancía')||''; return !!this.motivo.value">
+        <input type="hidden" name="motivo"><button class="btn sm danger">Anular (Nota de Crédito)</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="fac {{ 'ticket' if ticket }}">
+  <div class="hd">
+    <div>
+      <h3>{{ emp.nombre_comercial or emp.razon_social }}</h3>
+      <div>{{ emp.razon_social }}</div>
+      <div>RNC: {{ emp.rnc }}</div>
+      <div>{{ emp.direccion }}</div>
+      {% if emp.telefono %}<div>Tel.: {{ emp.telefono }}</div>{% endif %}
+    </div>
+    <div style="{{ '' if ticket else 'text-align:right' }}">
+      <div style="margin-top:{{ '8px' if ticket else '0' }}"><b>{{ TIPOS_ECF[f.tipo_ecf] }}</b></div>
+      <div>e-NCF: <b>{{ f.encf }}</b></div>
+      <div>Fecha: {{ f.fecha[8:10] }}-{{ f.fecha[5:7] }}-{{ f.fecha[:4] }} {{ f.fecha[11:16] }}</div>
+      {% if ref %}<div>NCF modificado: {{ ref.encf }}</div>{% endif %}
+      <div>Cajero: {{ usuario.nombre if usuario }}</div>
+    </div>
+  </div>
+  {% if c and c.documento %}
+  <div style="margin-bottom:10px"><b>Cliente:</b> {{ c.nombre }}<br>{{ c.tipo_doc }}: {{ c.documento }}{% if c.direccion %}<br>{{ c.direccion }}{% endif %}</div>
+  {% endif %}
+  <table>
+    <tr><th>Descripción</th><th class="n">Cant.</th>{% if not ticket %}<th class="n">Precio</th><th class="n">Desc.</th>{% endif %}<th class="n">ITBIS</th><th class="n">Valor</th></tr>
+    {% for d in det %}<tr><td>{{ d.descripcion }}{% if ticket %}<br><span class="muted">{{ '%.2f'|format(d.precio) }}{% if d.tasa_itbis<0 %} (E){% endif %}</span>{% endif %}</td>
+      <td class="n">{{ '%g'|format(d.cantidad) }}</td>
+      {% if not ticket %}<td class="n">{{ '%.2f'|format(d.precio) }}</td><td class="n">{{ '%.2f'|format(d.descuento) }}</td>{% endif %}
+      <td class="n">{{ '%.2f'|format(d.itbis) }}</td><td class="n">{{ '%.2f'|format(d.monto + d.itbis) }}</td></tr>{% endfor %}
+  </table>
+  <table class="sum" style="margin-top:10px;{{ '' if ticket else 'width:300px;margin-left:auto' }}">
+    <tr><td>Subtotal</td><td class="n">{{ '%.2f'|format(f.subtotal) }}</td></tr>
+    {% if f.descuento %}<tr><td>Descuento</td><td class="n">-{{ '%.2f'|format(f.descuento) }}</td></tr>{% endif %}
+    <tr><td>Monto gravado</td><td class="n">{{ '%.2f'|format(f.monto_gravado) }}</td></tr>
+    {% if f.monto_exento %}<tr><td>Monto exento</td><td class="n">{{ '%.2f'|format(f.monto_exento) }}</td></tr>{% endif %}
+    <tr><td>ITBIS</td><td class="n">{{ '%.2f'|format(f.itbis) }}</td></tr>
+    <tr><td><b>TOTAL</b></td><td class="n"><b>{{ f.total|dinero }}</b></td></tr>
+    <tr><td>Forma de pago</td><td class="n">{{ FORMAS_PAGO[f.forma_pago] }}</td></tr>
+    {% if f.monto_recibido %}<tr><td>Recibido</td><td class="n">{{ '%.2f'|format(f.monto_recibido) }}</td></tr><tr><td>Cambio</td><td class="n">{{ '%.2f'|format(f.cambio) }}</td></tr>{% endif %}
+  </table>
+  <div class="qr" style="display:flex;gap:16px;align-items:center;margin-top:16px;{{ 'flex-direction:column' if ticket }}">
+    <div>{{ qr|safe }}</div>
+    <div style="font-size:12px">
+      <div>Código de seguridad: <b>{{ f.codigo_seguridad }}</b></div>
+      <div>Fecha de firma: {{ f.fecha_firma[8:10] }}-{{ f.fecha_firma[5:7] }}-{{ f.fecha_firma[:4] }} {{ f.fecha_firma[11:] }}</div>
+      {% if not f.firmado %}<div style="color:#b42318">DOCUMENTO DE PRUEBA — SIN VALIDEZ FISCAL</div>{% endif %}
+    </div>
+  </div>
+  <p style="text-align:center;margin-top:14px">{{ emp.mensaje_factura }}</p>
+</div>
+{% if request.args.get('imprimir') %}<script>window.addEventListener('load',()=>setTimeout(()=>print(),300))</script>{% endif %}
+{% endblock %}

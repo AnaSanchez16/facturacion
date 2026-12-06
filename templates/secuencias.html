@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>Secuencias e-NCF</h1></div>
+<div class="card"><h2>Registrar rango autorizado por la DGII</h2>
+<form method="post" class="form">
+<div><label>Tipo de e-CF</label><select name="tipo_ecf">{% for k,v in TIPOS_ECF.items() %}<option value="{{ k }}">E{{ k }} — {{ v }}</option>{% endfor %}</select></div>
+<div><label>Desde</label><input name="desde" type="number" min="1" required></div>
+<div><label>Hasta</label><input name="hasta" type="number" min="1" required></div>
+<div><label>Fecha de vencimiento</label><input name="vencimiento" type="date" required></div>
+<div class="full"><button class="btn">Registrar</button></div>
+</form>
+<p class="muted">Las secuencias se solicitan en la Oficina Virtual de la DGII. Las que vienen precargadas son solo para pruebas.</p></div>
+<div class="card"><table><tr><th>Tipo</th><th class="n">Desde</th><th class="n">Hasta</th><th class="n">Último usado</th><th class="n">Disponibles</th><th>Vence</th><th>Estado</th><th></th></tr>
+{% for s in secuencias %}{% set disp = s.hasta - s.actual %}<tr>
+<td>E{{ s.tipo_ecf }} — {{ TIPOS_ECF[s.tipo_ecf] }}</td><td class="n">{{ s.desde }}</td><td class="n">{{ s.hasta }}</td><td class="n">{{ s.actual }}</td>
+<td class="n"><span class="tag {{ 'bad' if disp<50 else 'ok' }}">{{ disp }}</span></td>
+<td>{% if s.vencimiento < hoy %}<span class="tag bad">{{ s.vencimiento }}</span>{% else %}{{ s.vencimiento }}{% endif %}</td>
+<td>{{ 'Activa' if s.activo else 'Inactiva' }}</td>
+<td><form method="post" action="{{ url_for('secuencia_toggle', sid=s.id) }}"><button class="btn sm sec">{{ 'Desactivar' if s.activo else 'Activar' }}</button></form></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

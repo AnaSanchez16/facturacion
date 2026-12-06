@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Facturación{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if usuario_nombre %}
+<div class="layout">
+<nav class="side">
+  <div class="logo">🧾 Facturación<small>e-CF · DGII</small></div>
+  {% set ep = request.endpoint %}
+  <a href="{{ url_for('inicio') }}" class="{{ 'on' if ep=='inicio' }}"><span class="ic">🏠</span>Inicio</a>
+  <a href="{{ url_for('pos') }}" class="{{ 'on' if ep=='pos' }}"><span class="ic">🛒</span>Punto de venta</a>
+  <a href="{{ url_for('facturas') }}" class="{{ 'on' if ep and ep.startswith('factura') }}"><span class="ic">🧾</span>Facturas</a>
+  <div class="sec">Catálogo</div>
+  <a href="{{ url_for('productos') }}" class="{{ 'on' if ep and ep.startswith('producto') }}"><span class="ic">📦</span>Productos</a>
+  <a href="{{ url_for('inventario') }}" class="{{ 'on' if ep=='inventario' }}"><span class="ic">📋</span>Inventario</a>
+  <a href="{{ url_for('clientes') }}" class="{{ 'on' if ep and ep.startswith('cliente') }}"><span class="ic">👥</span>Clientes</a>
+  <a href="{{ url_for('reportes') }}" class="{{ 'on' if ep=='reportes' }}"><span class="ic">📊</span>Reportes</a>
+  {% if rol == 'admin' %}
+  <div class="sec">Configuración</div>
+  <a href="{{ url_for('empresa_config') }}" class="{{ 'on' if ep=='empresa_config' }}"><span class="ic">🏢</span>Empresa y DGII</a>
+  <a href="{{ url_for('secuencias') }}" class="{{ 'on' if ep=='secuencias' }}"><span class="ic">🔢</span>Secuencias e-NCF</a>
+  <a href="{{ url_for('usuarios') }}" class="{{ 'on' if ep=='usuarios' }}"><span class="ic">🔐</span>Usuarios</a>
+  <a href="{{ url_for('respaldo') }}"><span class="ic">💾</span>Descargar respaldo</a>
+  {% endif %}
+  <div class="sec">👤 {{ usuario_nombre }}</div>
+  <a href="{{ url_for('cambiar_clave') }}" class="{{ 'on' if ep=='cambiar_clave' }}"><span class="ic">🔑</span>Cambiar contraseña</a>
+  <a href="{{ url_for('logout') }}"><span class="ic">🚪</span>Salir</a>
+</nav>
+<main>
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</div>
+{% else %}
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" style="max-width:380px;margin:20px auto">{{ msg }}</div>{% endfor %}
+{% block bare %}{% endblock %}
+{% endif %}
+</body>
+</html>

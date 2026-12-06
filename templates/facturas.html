@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>Facturas y comprobantes</h1></div>
+<div class="card">
+<form class="row" style="margin-bottom:12px">
+  <div><label>Desde</label><input type="date" name="desde" value="{{ desde }}"></div>
+  <div><label>Hasta</label><input type="date" name="hasta" value="{{ hasta }}"></div>
+  <div style="flex:1"><label>Buscar</label><input name="q" value="{{ q }}" placeholder="e-NCF, cliente, RNC"></div>
+  <button class="btn sec">Filtrar</button>
+</form>
+<table><tr><th>Fecha</th><th>e-NCF</th><th>Tipo</th><th>Cliente</th><th class="n">ITBIS</th><th class="n">Total</th><th>Estado</th><th>DGII</th></tr>
+{% for f in facturas %}<tr>
+<td>{{ f.fecha[:16] }}</td><td><a href="{{ url_for('factura_ver', fid=f.id) }}">{{ f.encf }}</a></td><td>E{{ f.tipo_ecf }}</td><td>{{ f.cliente }}</td>
+<td class="n">{{ '%.2f'|format(f.itbis) }}</td><td class="n">{{ ('-' if f.tipo_ecf==34 else '') ~ '%.2f'|format(f.total) }}</td>
+<td><span class="tag {{ 'bad' if f.estado=='ANULADA' }}">{{ f.estado }}</span></td>
+<td><span class="tag {{ 'ok' if f.estado_dgii.startswith('ACEPTADA') else 'warn' }}">{{ f.estado_dgii }}</span></td></tr>
+{% else %}<tr><td colspan="8" class="muted">No hay comprobantes en este rango.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

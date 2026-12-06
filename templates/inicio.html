@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>Inicio</h1><a class="btn" href="{{ url_for('pos') }}">+ Nueva venta</a></div>
+<div class="grid g4">
+  <div class="card kpi c1" data-ic="💵"><div class="l">Ventas de hoy</div><div class="v">{{ v_hoy.t|dinero }}</div><div class="muted">{{ v_hoy.n }} comprobantes</div></div>
+  <div class="card kpi c2" data-ic="📅"><div class="l">Ventas del mes</div><div class="v">{{ v_mes.t|dinero }}</div><div class="muted">{{ v_mes.n }} comprobantes</div></div>
+  <div class="card kpi c3" data-ic="📦"><div class="l">Productos con stock bajo</div><div class="v">{{ bajo|length }}</div></div>
+  <div class="card kpi c4" data-ic="📤"><div class="l">e-CF pendientes de envío DGII</div><div class="v">{{ pend }}</div></div>
+</div>
+<div class="grid g2">
+  <div class="card"><h2>🧾 Últimos comprobantes</h2>
+    <table><tr><th>e-NCF</th><th>Cliente</th><th class="n">Total</th><th>Estado</th></tr>
+    {% for f in ult %}<tr><td><a href="{{ url_for('factura_ver', fid=f.id) }}">{{ f.encf }}</a></td><td>{{ f.cliente }}</td>
+      <td class="n">{{ f.total|dinero }}</td><td><span class="tag {{ 'bad' if f.estado=='ANULADA' }}">{{ f.estado }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Aún no hay ventas.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>⚠️ Stock bajo</h2>
+    <table><tr><th>Código</th><th>Producto</th><th class="n">Stock</th><th class="n">Mínimo</th></tr>
+    {% for p in bajo %}<tr><td>{{ p.codigo }}</td><td>{{ p.nombre }}</td><td class="n"><span class="tag bad">{{ '%g'|format(p.stock) }}</span></td><td class="n">{{ '%g'|format(p.stock_minimo) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Todo en orden.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

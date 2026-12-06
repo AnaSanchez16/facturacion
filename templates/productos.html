@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>Productos</h1>{% if rol=='admin' %}<a class="btn" href="{{ url_for('producto_form') }}">+ Nuevo producto</a>{% endif %}</div>
+<div class="card">
+<form class="row" style="margin-bottom:12px"><div style="flex:1"><input name="q" value="{{ q }}" placeholder="Buscar por nombre o código"></div><button class="btn sec">Buscar</button></form>
+<table><tr><th>Código</th><th>Nombre</th><th>Categoría</th><th class="n">Precio</th><th class="n">ITBIS</th><th class="n">Precio final</th><th class="n">Stock</th><th></th></tr>
+{% for p in productos %}<tr>
+<td>{{ p.codigo }}</td><td>{{ p.nombre }} {% if p.tipo==2 %}<span class="tag">Servicio</span>{% endif %}</td><td>{{ p.categoria or '' }}</td>
+<td class="n">{{ p.precio|dinero }}</td><td class="n">{{ 'Exento' if p.tasa_itbis<0 else '%g%%'|format(p.tasa_itbis) }}</td>
+<td class="n">{{ (p.precio * (1 + (p.tasa_itbis if p.tasa_itbis>0 else 0)/100))|dinero }}</td>
+<td class="n">{% if p.tipo==1 %}<span class="tag {{ 'bad' if p.stock<=p.stock_minimo else 'ok' }}">{{ '%g'|format(p.stock) }}</span>{% else %}—{% endif %}</td>
+<td>{% if rol=='admin' %}<a class="btn sm sec" href="{{ url_for('producto_form', pid=p.id) }}">Editar</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No hay productos.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

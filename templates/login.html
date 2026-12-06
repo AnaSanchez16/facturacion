@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block bare %}
+<div class="login card">
+  <h1 style="margin-bottom:4px">🧾 Facturación</h1>
+  <p class="muted" style="margin-top:0">Ingrese para continuar</p>
+  <form method="post">
+    <label>Usuario</label><input name="usuario" autofocus required>
+    <div style="height:12px"></div>
+    <label>Contraseña</label><input name="clave" type="password" required>
+    <div style="height:16px"></div>
+    <button class="btn" style="width:100%">Entrar</button>
+  </form>
+</div>
+{% endblock %}

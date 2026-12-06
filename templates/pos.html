@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Punto de venta{% endblock %}
+{% block content %}
+<div class="top"><h1>Punto de venta</h1><span class="muted">F2 buscar · F9 cobrar</span></div>
+<div class="pos">
+<div>
+  <div class="card">
+    <div style="position:relative">
+      <input id="buscar" placeholder="Escanee el código de barras o escriba el nombre del producto…" autocomplete="off" autofocus>
+      <div id="res" class="res" hidden></div>
+    </div>
+  </div>
+  <div class="card" style="padding:0">
+    <table id="carrito"><thead><tr><th>Producto</th><th class="n">Precio</th><th class="n">Cant.</th><th class="n">Desc. RD$</th><th class="n">ITBIS</th><th class="n">Importe</th><th></th></tr></thead>
+    <tbody></tbody></table>
+    <p id="vacio" class="muted" style="padding:20px;text-align:center">Agregue productos para comenzar la venta.</p>
+  </div>
+</div>
+<div>
+  <div class="card">
+    <label>Tipo de comprobante</label>
+    <select id="tipo"><option value="32">E32 — Factura de Consumo</option><option value="31">E31 — Crédito Fiscal (requiere RNC)</option></select>
+    <div style="height:10px"></div>
+    <label>Cliente</label>
+    <select id="cliente">{% for c in clientes %}<option value="{{ c.id }}" data-doc="{{ c.tipo_doc }}">{{ c.nombre }}{% if c.documento %} — {{ c.documento }}{% endif %}</option>{% endfor %}</select>
+    <div style="margin-top:6px"><a href="{{ url_for('cliente_form') }}" target="_blank">+ Nuevo cliente</a> <span class="muted">(recargue después)</span></div>
+    <div style="height:10px"></div>
+    <label>Forma de pago</label>
+    <select id="pago"><option value="1">Efectivo</option><option value="3">Tarjeta</option><option value="2">Transferencia / Cheque</option><option value="4">Crédito</option></select>
+  </div>
+  <div class="card">
+    <table class="sum">
+      <tr><td>Subtotal</td><td class="n" id="t_sub">0.00</td></tr>
+      <tr><td>Descuento</td><td class="n" id="t_desc">0.00</td></tr>
+      <tr><td>ITBIS</td><td class="n" id="t_itbis">0.00</td></tr>
+    </table>
+    <div class="muted" style="margin-top:8px">TOTAL</div>
+    <div class="total-big" id="t_total">RD$ 0.00</div>
+    <div id="efectivo" style="margin-top:12px">
+      <label>Monto recibido</label><input id="recibido" type="number" step="0.01">
+      <div style="margin-top:6px">Cambio: <b id="cambio">RD$ 0.00</b></div>
+    </div>
+    <div id="error" class="flash error" hidden style="margin-top:12px"></div>
+    <button class="btn" id="cobrar" style="width:100%;margin-top:14px;padding:14px;font-size:16px">Cobrar (F9)</button>
+    <button class="btn sec" id="limpiar" style="width:100%;margin-top:8px">Cancelar venta</button>
+  </div>
+</div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = v => 'RD$ ' + v.toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+let carrito = [], resultados = [], sel = 0, t;
+
+function calc(it){ const bruto=r2(it.cantidad*it.precio); const desc=Math.min(it.descuento||0,bruto);
+  const monto=r2(bruto-desc); const itbis=it.tasa_itbis>0?r2(monto*it.tasa_itbis/100):0; return {bruto,desc,monto,itbis}; }
+
+function render(){
+  const tb=$('#carrito tbody'); tb.innerHTML=''; let sub=0,desc=0,itb=0;
+  carrito.forEach((it,i)=>{ const c=calc(it); sub+=c.bruto; desc+=c.desc; itb+=c.itbis;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><b>${esc(it.nombre)}</b><br><span class="muted">${esc(it.codigo)}${it.tipo==1?' · stock '+it.stock:''}</span></td>
+      <td class="n">${it.precio.toFixed(2)}</td>
+      <td class="n"><input class="qty" type="number" step="any" min="0" value="${it.cantidad}" data-i="${i}" data-k="cantidad"></td>
+      <td class="n"><input class="qty" type="number" step="0.01" min="0" value="${it.descuento||0}" data-i="${i}" data-k="descuento"></td>
+      <td class="n">${c.itbis.toFixed(2)}</td><td class="n"><b>${(c.monto+c.itbis).toFixed(2)}</b></td>
+      <td><button class="btn sm sec" data-del="${i}">✕</button></td>`;
+    tb.appendChild(tr); });
+  $('#vacio').hidden = carrito.length>0;
+  const total=r2(sub-desc+itb);
+  $('#t_sub').textContent=sub.toFixed(2); $('#t_desc').textContent=desc.toFixed(2); $('#t_itbis').textContent=itb.toFixed(2);
+  $('#t_total').textContent=fmt(total); $('#t_total').dataset.v=total; cambio();
+}
+function cambio(){ const tot=+$('#t_total').dataset.v||0, rec=+$('#recibido').value||0; $('#cambio').textContent=fmt(rec>tot?rec-tot:0); }
+
+function agregar(p){
+  const ex=carrito.find(x=>x.id===p.id);
+  if(ex) ex.cantidad+=1; else carrito.push({...p,cantidad:1,descuento:0});
+  $('#buscar').value=''; $('#res').hidden=true; render(); $('#buscar').focus();
+}
+async function buscar(q){
+  const r=await fetch('/api/productos?q='+encodeURIComponent(q)); resultados=await r.json(); sel=0;
+  const box=$('#res'); box.innerHTML='';
+  resultados.forEach((p,i)=>{ const d=document.createElement('div'); if(i===0) d.className='sel';
+    d.innerHTML=`<span><b>${esc(p.nombre)}</b> <span class="muted">${esc(p.codigo)}</span></span><span>${p.precio.toFixed(2)}${p.tipo==1?' · <span class="muted">'+p.stock+'</span>':''}</span>`;
+    d.onclick=()=>agregar(p); box.appendChild(d); });
+  box.hidden=resultados.length===0;
+}
+$('#buscar').addEventListener('input',e=>{ clearTimeout(t); const q=e.target.value.trim(); if(!q){$('#res').hidden=true;return;} t=setTimeout(()=>buscar(q),150); });
+$('#buscar').addEventListener('keydown',async e=>{
+  const items=[...$('#res').children];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!items.length)return; items[sel].className='';
+    sel=(sel+(e.key==='ArrowDown'?1:-1)+items.length)%items.length; items[sel].className='sel'; }
+  if(e.key==='Enter'){ e.preventDefault(); clearTimeout(t); const q=e.target.value.trim(); if(!q)return;
+    await buscar(q); const exacto=resultados.find(p=>p.codigo===q); if(exacto) agregar(exacto); else if(resultados[sel]) agregar(resultados[sel]); }
+  if(e.key==='Escape') $('#res').hidden=true;
+});
+$('#carrito').addEventListener('input',e=>{ const i=e.target.dataset.i; if(i===undefined)return; carrito[i][e.target.dataset.k]=Math.max(0,+e.target.value||0);
+  const c=calc(carrito[i]); const row=e.target.closest('tr'); row.cells[4].textContent=c.itbis.toFixed(2); row.cells[5].innerHTML='<b>'+(c.monto+c.itbis).toFixed(2)+'</b>';
+  let s=0,d=0,it=0; carrito.forEach(x=>{const k=calc(x);s+=k.bruto;d+=k.desc;it+=k.itbis;}); const tot=r2(s-d+it);
+  $('#t_sub').textContent=s.toFixed(2);$('#t_desc').textContent=d.toFixed(2);$('#t_itbis').textContent=it.toFixed(2);$('#t_total').textContent=fmt(tot);$('#t_total').dataset.v=tot;cambio(); });
+$('#carrito').addEventListener('click',e=>{ if(e.target.dataset.del!==undefined){ carrito.splice(+e.target.dataset.del,1); render(); }});
+$('#recibido').addEventListener('input',cambio);
+$('#pago').addEventListener('change',()=>{ $('#efectivo').hidden = $('#pago').value!=='1'; });
+$('#limpiar').onclick=()=>{ if(carrito.length && !confirm('¿Cancelar la venta actual?'))return; carrito=[]; $('#recibido').value=''; render(); };
+
+async function cobrar(){
+  const err=$('#error'); err.hidden=true;
+  if(!carrito.length){ err.textContent='No hay productos en la venta.'; err.hidden=false; return; }
+  const total=+$('#t_total').dataset.v, rec=+$('#recibido').value||0;
+  if($('#pago').value==='1' && rec && rec<total){ err.textContent='El monto recibido es menor que el total.'; err.hidden=false; return; }
+  $('#cobrar').disabled=true;
+  const body={tipo:+$('#tipo').value, cliente_id:+$('#cliente').value, forma_pago:+$('#pago').value, recibido:rec,
+    items:carrito.map(x=>({producto_id:x.id,cantidad:x.cantidad,descuento:x.descuento}))};
+  const r=await fetch('/api/facturar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json(); $('#cobrar').disabled=false;
+  if(!d.ok){ err.textContent=d.error; err.hidden=false; return; }
+  window.location = d.url + '?ticket=1&imprimir=1';
+}
+$('#cobrar').onclick=cobrar;
+document.addEventListener('keydown',e=>{ if(e.key==='F9'){e.preventDefault();cobrar();} if(e.key==='F2'){e.preventDefault();$('#buscar').focus();} });
+render();
+</script>
+{% endblock %}

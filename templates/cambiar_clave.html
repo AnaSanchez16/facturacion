@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>Cambiar contraseña</h1></div>
+<div class="card" style="max-width:420px"><form method="post">
+<label>Contraseña actual</label><input name="actual" type="password" required><div style="height:10px"></div>
+<label>Nueva contraseña</label><input name="nueva" type="password" minlength="6" required><div style="height:14px"></div>
+<button class="btn">Guardar</button></form></div>
+{% endblock %}

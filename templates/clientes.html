@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>Clientes</h1><a class="btn" href="{{ url_for('cliente_form') }}">+ Nuevo cliente</a></div>
+<div class="card">
+<form class="row" style="margin-bottom:12px"><div style="flex:1"><input name="q" value="{{ q }}" placeholder="Buscar por nombre, RNC o cédula"></div><button class="btn sec">Buscar</button></form>
+<table><tr><th>Documento</th><th>Nombre / Razón social</th><th>Teléfono</th><th>Correo</th><th></th></tr>
+{% for c in clientes %}<tr><td>{% if c.documento %}<span class="tag">{{ c.tipo_doc }}</span> {{ c.documento }}{% else %}—{% endif %}</td>
+<td>{{ c.nombre }}</td><td>{{ c.telefono }}</td><td>{{ c.correo }}</td>
+<td>{% if c.id != 1 %}<a class="btn sm sec" href="{{ url_for('cliente_form', cid=c.id) }}">Editar</a>{% endif %}</td></tr>
+{% endfor %}</table></div>
+{% endblock %}

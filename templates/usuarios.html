@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><h1>Usuarios</h1></div>
+<div class="card"><h2>Nuevo usuario</h2><form method="post" class="form">
+<div><label>Usuario</label><input name="usuario" required></div>
+<div><label>Nombre</label><input name="nombre" required></div>
+<div><label>Contraseña</label><input name="clave" type="password" minlength="6" required></div>
+<div><label>Rol</label><select name="rol"><option value="cajero">Cajero</option><option value="admin">Administrador</option></select></div>
+<div class="full"><button class="btn">Crear</button></div></form>
+<p class="muted">El cajero puede vender, ver facturas, clientes y reportes. El administrador además gestiona productos, inventario, anulaciones, DGII y configuración.</p></div>
+<div class="card"><table><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr>
+{% for u in usuarios %}<tr><td>{{ u.usuario }}</td><td>{{ u.nombre }}</td><td>{{ u.rol }}</td><td><span class="tag {{ 'ok' if u.activo else 'bad' }}">{{ 'Activo' if u.activo else 'Inactivo' }}</span></td>
+<td><form method="post" action="{{ url_for('usuario_toggle', uid=u.id) }}"><button class="btn sm sec">{{ 'Desactivar' if u.activo else 'Activar' }}</button></form></td></tr>{% endfor %}
+</table></div>
+{% endblock %}
